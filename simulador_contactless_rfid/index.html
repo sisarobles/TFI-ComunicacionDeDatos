@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Comunicación de Datos — Contactless NFC/RFID</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="app-header">
+    <div class="header-main">
+      <div>
+        <span class="badge-tech">ISO/IEC 14443 Tipo A · 13,56 MHz · 106 kbit/s</span>
+        <h1>Simulador de Comunicación de Datos Contactless</h1>
+        <p class="subtitle">Análisis y simulación de enlace NFC/RFID + integración con banco de pruebas Arduino UNO &amp; RC522</p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-theme" class="btn btn-ghost" type="button" title="Alternar modo claro/oscuro para proyector">
+          ☀ Modo Claro
+        </button>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Modos del simulador">
+      <button class="tab-btn" id="tab-generic" data-target="panel-generic" role="tab" aria-selected="false" type="button">
+        Modo 1: Transmisión por paquetes
+      </button>
+      <button class="tab-btn active" id="tab-contactless" data-target="panel-contactless" role="tab" aria-selected="true" type="button">
+        Modo 2: Contactless ISO/IEC 14443-A
+      </button>
+    </nav>
+  </header>
+
+  <main class="app-container">
+    <!-- ======================================================
+         MODO 1: TRANSMISIÓN POR PAQUETES (GENÉRICO)
+    ====================================================== -->
+    <section id="panel-generic" class="tab-panel" role="tabpanel">
+      <div class="grid-2col">
+        <div class="card">
+          <h2 class="card-title">Parámetros de transmisión genérica</h2>
+          <p class="card-desc">Configurá el mensaje, el tamaño de paquete, la modulación, las perturbaciones del canal y el control de errores.</p>
+
+          <div class="form-grid">
+            <div class="field full">
+              <label for="gen-message">Mensaje a transmitir</label>
+              <input id="gen-message" type="text" value="HOLA" placeholder="Ej: HOLA" maxlength="120" />
+            </div>
+
+            <div class="field">
+              <label for="gen-packet-size">Tamaño de paquete (bits de datos)</label>
+              <input id="gen-packet-size" type="number" min="1" max="64" step="1" value="8" />
+            </div>
+
+            <div class="field">
+              <label for="gen-loss">Pérdida de paquetes (%)</label>
+              <input id="gen-loss" type="number" min="0" max="100" step="1" value="0" />
+            </div>
+
+            <div class="field">
+              <label for="gen-noise">Ruido (% de amplitud)</label>
+              <input id="gen-noise" type="number" min="0" max="100" step="1" value="0" />
+            </div>
+
+            <div class="field">
+              <label for="gen-latency">Latencia modelada (ms)</label>
+              <input id="gen-latency" type="number" min="0" max="5000" step="10" value="100" />
+            </div>
+
+            <div class="field">
+              <label for="gen-modulation">Modulación</label>
+              <select id="gen-modulation">
+                <option value="ASK">ASK (Amplitud)</option>
+                <option value="FSK">FSK (Frecuencia)</option>
+                <option value="PSK">PSK (Fase)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="gen-error-ctrl">Control de errores</label>
+              <select id="gen-error-ctrl">
+                <option value="none">Ninguno</option>
+                <option value="parity">Paridad (1 bit)</option>
+                <option value="checksum">Checksum (8 bits)</option>
+                <option value="crc8" selected>CRC-8 (8 bits)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="gen-warning" class="alert alert-warn hidden"></div>
+
+          <div class="btn-row">
+            <button id="btn-gen-run" class="btn btn-primary" type="button">Iniciar simulación</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Señal modulada (primeros 16 bits)</h2>
+          <p class="card-desc">Representación didáctica de la portadora según la modulación seleccionada (no es una captura de instrumental físico).</p>
+          <div class="canvas-wrap">
+            <canvas id="canvas-gen-signal" width="760" height="220"></canvas>
+          </div>
+
+          <div class="flow-strip">
+            <div class="flow-box">
+              <span class="flow-label">Emisor</span>
+              <strong id="gen-tx-preview">—</strong>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-box">
+              <span class="flow-label">Canal</span>
+              <strong id="gen-channel-preview">—</strong>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-box">
+              <span class="flow-label">Receptor</span>
+              <strong id="gen-rx-preview">—</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Métricas de la simulación genérica</h2>
+        <div class="metrics-grid" id="gen-metrics-grid">
+          <div class="metric-tile"><span>Enviados</span><strong id="m-sent">0</strong></div>
+          <div class="metric-tile"><span>Correctos</span><strong id="m-ok">0</strong></div>
+          <div class="metric-tile"><span>Perdidos</span><strong id="m-lost">0</strong></div>
+          <div class="metric-tile"><span>Rechazados</span><strong id="m-rejected">0</strong></div>
+          <div class="metric-tile"><span>Errores no detectados</span><strong id="m-undetected">0</strong></div>
+          <div class="metric-tile"><span>BER</span><strong id="m-ber">0.00%</strong></div>
+          <div class="metric-tile"><span>Latencia promedio</span><strong id="m-latency">0 ms</strong></div>
+          <div class="metric-tile"><span>Entrega correcta</span><strong id="m-delivery">0.0%</strong></div>
+          <div class="metric-tile"><span>Eficiencia de trama</span><strong id="m-efficiency">0.0%</strong></div>
+        </div>
+
+        <div class="recommendation-box" id="gen-recommendation">
+          <strong>Recomendación del sistema:</strong> Ejecutá una simulación para evaluar la configuración del canal y los controles de integridad.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Tabla de paquetes transmitidos</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Secuencia</th>
+                <th>Bits transmitidos</th>
+                <th>Bits recibidos</th>
+                <th>Bits de datos</th>
+                <th>Estado</th>
+                <th>Error detectado</th>
+                <th>Bits alterados</th>
+                <th>Latencia</th>
+              </tr>
+            </thead>
+            <tbody id="gen-packets-tbody">
+              <tr><td colspan="9" class="muted">Sin datos todavía. Presioná "Iniciar simulación".</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         MODO 2: CONTACTLESS ISO/IEC 14443-A
+    ====================================================== -->
+    <section id="panel-contactless" class="tab-panel active" role="tabpanel">
+      <!-- PANEL HARDWARE REAL (ARDUINO + RC522) -->
+      <div class="card card-accent">
+        <div class="card-header-flex">
+          <div>
+            <h2 class="card-title">Capturas reales de hardware (Arduino UNO + RC522)</h2>
+            <p class="card-desc">
+              Conectá el Arduino directo por USB (Chrome/Edge en servidor local o HTTPS) o pegá la salida del Monitor Serie en formato <code>evento,datos,tiempo_us</code>.
+            </p>
+          </div>
+          <div class="serial-controls">
+            <span id="serial-status" class="status-pill status-idle">USB desconectado</span>
+            <button id="btn-serial-connect" class="btn btn-accent" type="button">Conectar Arduino (USB)</button>
+            <button id="btn-serial-disconnect" class="btn btn-ghost hidden" type="button">Desconectar</button>
+          </div>
+        </div>
+
+        <div class="grid-hw">
+          <div>
+            <label for="hw-capture-input" class="inline-label">Salida del Monitor Serie (115200 baudios)</label>
+            <textarea id="hw-capture-input" rows="6" placeholder="WUPA->ATQA,04 00,1180&#10;UID,12 34 56 78,2300&#10;SAK,08,&#10;# SELECT CL1 (datos): 93 70 12 34 56 78 08&#10;# CRC_A (chip RC522): 3C A2"></textarea>
+            <div class="btn-row">
+              <button id="btn-hw-parse" class="btn btn-primary" type="button">Analizar capturas</button>
+              <button id="btn-hw-build-select" class="btn btn-secondary" type="button" disabled>Armar SELECT con el UID capturado</button>
+              <button id="btn-hw-sample" class="btn btn-ghost" type="button">Cargar ejemplo ilustrativo</button>
+              <button id="btn-hw-clear" class="btn btn-ghost" type="button">Limpiar</button>
+            </div>
+            <div id="hw-warning" class="alert alert-warn hidden"></div>
+          </div>
+
+          <div class="hw-summary" id="hw-summary-box">
+            <h3>Resumen del intercambio capturado</h3>
+            <p class="muted">Aún no se analizaron capturas. Acercá una tarjeta al RC522 o pegá la salida del Monitor Serie y tocá "Analizar capturas".</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONFIGURACIÓN Y RESULTADO CONTACTLESS -->
+      <div class="grid-2col">
+        <div class="card">
+          <h2 class="card-title">Configuración de trama ISO/IEC 14443-A</h2>
+          <p class="card-desc">Definí el comando o bytes en hexadecimal, el sentido del enlace, el control de integridad y el modelo de canal.</p>
+
+          <div class="form-grid">
+            <div class="field full">
+              <label for="cl-preset">Trama de ejemplo (Preset)</label>
+              <select id="cl-preset">
+                <option value="hlta" selected>HLTA (50 00 + CRC_A)</option>
+                <option value="reqa">REQA (26, trama corta)</option>
+                <option value="wupa">WUPA (52, trama corta)</option>
+                <option value="anticoll">Anticolisión CL1 (93 20)</option>
+                <option value="atqa">ATQA de ejemplo (04 00, tarjeta → lector)</option>
+                <option value="custom">Personalizada</option>
+              </select>
+            </div>
+
+            <div class="field full">
+              <label for="cl-bytes">Bytes de datos (hexadecimal, sin CRC)</label>
+              <input id="cl-bytes" type="text" value="50 00" placeholder="Ej: 50 00 o 93 70 12 34 56 78 08" />
+            </div>
+
+            <div class="field">
+              <label for="cl-frame-type">Tipo de trama</label>
+              <select id="cl-frame-type">
+                <option value="standard" selected>Estándar (bytes + paridad)</option>
+                <option value="short">Corta (7 bits, sin paridad ni CRC)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="cl-integrity">Control de integridad</label>
+              <select id="cl-integrity">
+                <option value="none">Sin control</option>
+                <option value="parity">Solo paridad por byte</option>
+                <option value="parity_crc" selected>Paridad + CRC_A</option>
+              </select>
+            </div>
+
+            <div class="field full">
+              <label for="cl-direction">Sentido de la comunicación</label>
+              <select id="cl-direction">
+                <option value="reader_to_card" selected>Lector → tarjeta (Miller modificado · ASK 100%)</option>
+                <option value="card_to_reader">Tarjeta → lector (Manchester · subportadora 847 kHz)</option>
+              </select>
+            </div>
+
+            <div class="field full">
+              <label for="cl-channel">Modelo de canal</label>
+              <select id="cl-channel">
+                <option value="ideal" selected>Ideal (sin perturbaciones)</option>
+                <option value="bsc">Nivel 1: Canal binario simétrico (probabilidad p)</option>
+                <option value="awgn">Nivel 2: Ruido gaussiano aditivo (AWGN + distancia)</option>
+              </select>
+            </div>
+
+            <div class="field hidden" id="field-cl-p">
+              <label for="cl-p">Probabilidad de error de bit p (%)</label>
+              <input id="cl-p" type="number" min="0" max="100" step="0.1" value="1" />
+            </div>
+
+            <div class="field hidden" id="field-cl-sigma">
+              <label for="cl-sigma">Ruido: desviación estándar σ</label>
+              <input id="cl-sigma" type="number" min="0" max="5" step="0.05" value="0.25" />
+            </div>
+
+            <div class="field hidden" id="field-cl-dist">
+              <label for="cl-dist">Distancia entre antenas (cm, 1–20)</label>
+              <input id="cl-dist" type="number" min="1" max="20" step="0.5" value="1" />
+            </div>
+
+            <div class="field">
+              <label for="cl-reps">Repeticiones para estadísticas (1–20000)</label>
+              <input id="cl-reps" type="number" min="1" max="20000" step="100" value="1000" />
+            </div>
+          </div>
+
+          <div id="cl-warning" class="alert alert-warn hidden"></div>
+
+          <div class="btn-row">
+            <button id="btn-cl-run" class="btn btn-primary" type="button">Simular transmisión</button>
+            <button id="btn-cl-compare" class="btn btn-secondary" type="button">Comparar controles de integridad</button>
+          </div>
+        </div>
+
+        <!-- RESULTADO INDIVIDUAL -->
+        <div class="card">
+          <div class="card-header-flex">
+            <h2 class="card-title">Resultado de la transmisión</h2>
+            <span id="cl-result-badge" class="status-pill status-idle">Pendiente</span>
+          </div>
+
+          <div class="metrics-grid metrics-4">
+            <div class="metric-tile"><span>CRC_A calculado</span><strong id="cl-out-crc">—</strong></div>
+            <div class="metric-tile"><span>Eficiencia de trama</span><strong id="cl-out-eff">—</strong></div>
+            <div class="metric-tile"><span>Bits erróneos</span><strong id="cl-out-biterr">—</strong></div>
+            <div class="metric-tile"><span>Duración teórica</span><strong id="cl-out-time">—</strong></div>
+          </div>
+
+          <div class="bit-panels">
+            <div class="bit-box">
+              <span class="bit-label">Bytes transmitidos (datos + CRC_A)</span>
+              <div id="cl-out-tx-bytes" class="mono-block">—</div>
+            </div>
+            <div class="bit-box">
+              <span class="bit-label">Bytes recuperados en recepción</span>
+              <div id="cl-out-rx-bytes" class="mono-block">—</div>
+            </div>
+            <div class="bit-box">
+              <span class="bit-label">Símbolos codificados (<span id="cl-out-coding-name">Miller modificado</span>)</span>
+              <div id="cl-out-symbols" class="mono-block">—</div>
+            </div>
+            <div class="bit-box">
+              <span class="bit-label">Bits transmitidos (LSB primero por byte + paridad impar)</span>
+              <div id="cl-out-tx-bits" class="mono-block bits-wrap">—</div>
+            </div>
+            <div class="bit-box">
+              <span class="bit-label">Bits recibidos (errores resaltados en rojo)</span>
+              <div id="cl-out-rx-bits" class="mono-block bits-wrap">—</div>
+            </div>
+            <div class="bit-box">
+              <span class="bit-label">Diagnóstico de integridad</span>
+              <div id="cl-out-diag" class="diag-text">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEÑALES TRANSMITIDA Y RECIBIDA -->
+      <div class="card">
+        <h2 class="card-title">Formas de onda simplificadas (envolvente / subportadora)</h2>
+        <p class="card-desc">Visualización didáctica de los primeros bits de la trama. No corresponde a una medición de osciloscopio sobre los 13,56 MHz físicos.</p>
+        <div class="grid-2col">
+          <div>
+            <h3 class="sub-label">Señal transmitida</h3>
+            <div class="canvas-wrap">
+              <canvas id="canvas-cl-tx" width="760" height="200"></canvas>
+            </div>
+          </div>
+          <div>
+            <h3 class="sub-label">Señal recibida tras el canal</h3>
+            <div class="canvas-wrap">
+              <canvas id="canvas-cl-rx" width="760" height="200"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ESTADÍSTICAS Y COMPARATIVA -->
+      <div class="grid-2col">
+        <div class="card">
+          <h2 class="card-title">Estadísticas de repeticiones (<span id="cl-stats-n">1000</span> tramas)</h2>
+          <div class="metrics-grid metrics-3">
+            <div class="metric-tile"><span>BER promedio</span><strong id="cl-stat-ber">—</strong></div>
+            <div class="metric-tile"><span>Aceptadas</span><strong id="cl-stat-acc">—</strong></div>
+            <div class="metric-tile"><span>Rechazadas</span><strong id="cl-stat-rej">—</strong></div>
+            <div class="metric-tile"><span>Con error no detectado</span><strong id="cl-stat-und">—</strong></div>
+            <div class="metric-tile"><span>Sin errores reales</span><strong id="cl-stat-clean">—</strong></div>
+            <div class="metric-tile"><span>Teórica (1−p)ⁿ</span><strong id="cl-stat-theory">—</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Comparación de controles de integridad</h2>
+          <p class="card-desc">Evalúa el compromiso entre detección de errores y eficiencia de trama bajo el canal actual.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Control</th>
+                  <th>Bits/trama</th>
+                  <th>Eficiencia</th>
+                  <th>BER</th>
+                  <th>Aceptadas</th>
+                  <th>Rechazadas</th>
+                  <th>Err. no det.</th>
+                </tr>
+              </thead>
+              <tbody id="cl-compare-tbody">
+                <tr><td colspan="7" class="muted">Tocá "Comparar controles de integridad" para correr las 3 configuraciones.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span>Trabajo Final Integrador · Comunicación de Datos · Modelo de estudio ISO/IEC 14443 Tipo A</span>
+  </footer>
+
+  <!-- Carga secuencial compatible tanto con servidor local como abriendo index.html directo -->
+  <script src="js/packets.js"></script>
+  <script src="js/errors.js"></script>
+  <script src="js/modulation.js"></script>
+  <script src="js/channel.js"></script>
+  <script src="js/metrics.js"></script>
+  <script src="js/intelligent.js"></script>
+  <script src="js/contactless.js"></script>
+  <script src="js/waveform.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
