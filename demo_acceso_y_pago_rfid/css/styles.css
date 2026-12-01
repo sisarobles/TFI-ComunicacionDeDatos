@@ -1,0 +1,846 @@
+/* ==========================================================
+   Estilos y animaciones - Demo Acceso RFID & Pago Contactless
+========================================================== */
+:root {
+  --bg: #05040a;
+  --card: rgba(18, 16, 30, 0.86);
+  --elev: rgba(29, 25, 48, 0.9);
+  --input: rgba(10, 9, 18, 0.94);
+  --border: rgba(188, 142, 250, 0.22);
+  --border-strong: rgba(188, 142, 250, 0.5);
+  --text: #f4f2fc;
+  --muted: #a49cc2;
+  --accent: #bc8efa;
+  --accent-strong: #9353f4;
+  --accent-soft: rgba(188, 142, 250, 0.14);
+  --green: #22c55e;
+  --green-soft: rgba(34, 197, 94, 0.16);
+  --blue: #3b82f6;
+  --blue-soft: rgba(59, 130, 246, 0.18);
+  --red: #fb7185;
+  --red-soft: rgba(251, 113, 133, 0.16);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.16);
+  --shadow: 0 16px 38px rgba(0, 0, 0, 0.48);
+  --radius: 16px;
+  --mono: "Cascadia Code", "Fira Code", Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+[data-theme="light"] {
+  --bg: #f3f2f8;
+  --card: #ffffff;
+  --elev: #f7f6fc;
+  --input: #ffffff;
+  --border: #dcd7ec;
+  --border-strong: #7c3aed;
+  --text: #181426;
+  --muted: #5a5275;
+  --accent: #6d28d9;
+  --accent-strong: #5b21b6;
+  --accent-soft: rgba(109, 40, 217, 0.1);
+  --green: #059669;
+  --green-soft: rgba(5, 150, 105, 0.12);
+  --blue: #2563eb;
+  --blue-soft: rgba(37, 99, 235, 0.12);
+  --red: #e11d48;
+  --red-soft: rgba(225, 29, 72, 0.12);
+  --warn: #b45309;
+  --warn-soft: rgba(180, 83, 9, 0.12);
+  --shadow: 0 8px 24px rgba(24, 20, 38, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.bg-orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(90px);
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.3;
+}
+
+.orb-1 {
+  width: 380px;
+  height: 380px;
+  background: #7c3aed;
+  top: -120px;
+  left: -80px;
+}
+
+.orb-2 {
+  width: 420px;
+  height: 420px;
+  background: #0ea5e9;
+  bottom: -160px;
+  right: -100px;
+}
+
+[data-theme="light"] .bg-orb {
+  opacity: 0.1;
+}
+
+/* ---------------- TOPBAR ---------------- */
+.topbar {
+  max-width: 1340px;
+  margin: 0 auto;
+  padding: 22px 20px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pill-tech {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--border-strong);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 1.55rem;
+  letter-spacing: -0.02em;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.container {
+  max-width: 1340px;
+  margin: 0 auto;
+  padding: 12px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ---------------- BANNER ---------------- */
+.banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--accent-soft);
+  font-size: 0.9rem;
+}
+
+.banner.banner-warn {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.banner.banner-ok {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.banner.banner-err {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.banner-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---------------- TERMINALES ---------------- */
+.terminals-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.terminal-card, .card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(14px);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.terminal-card.state-ok {
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px var(--green), 0 18px 40px rgba(34, 197, 94, 0.22);
+}
+
+.terminal-card.state-err {
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red), 0 18px 40px rgba(251, 113, 133, 0.24);
+  animation: cardShake 0.42s ease;
+}
+
+.terminal-card.state-reading {
+  border-color: var(--accent);
+}
+
+.terminal-head, .card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.terminal-kicker {
+  font-size: 0.76rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+}
+
+.terminal-head h2, .card-head h3 {
+  margin: 2px 0 0;
+  font-size: 1.2rem;
+}
+
+/* ---------------- STAGE COMÚN ---------------- */
+.stage {
+  position: relative;
+  height: 270px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 42%, var(--elev), var(--input));
+  border: 1px solid var(--border);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+/* Ondas RF concéntricas */
+.rf-rings {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.ring {
+  position: absolute;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  opacity: 0;
+}
+
+.stage.pulsing .ring {
+  animation: rfPulse 1.3s ease-out infinite;
+}
+.stage.pulsing .r2 { animation-delay: 0.35s; }
+.stage.pulsing .r3 { animation-delay: 0.7s; }
+
+.stage.ok-glow .ring {
+  border-color: var(--green);
+  animation: rfBurst 0.9s ease-out 2;
+}
+.stage.ok-glow .r2 { animation-delay: 0.2s; }
+.stage.ok-glow .r3 { animation-delay: 0.4s; }
+
+.stage.err-glow .ring {
+  border-color: var(--red);
+  animation: rfBurst 0.75s ease-out 2;
+}
+
+@keyframes rfPulse {
+  0% { transform: scale(0.75); opacity: 0.75; }
+  100% { transform: scale(2.45); opacity: 0; }
+}
+
+@keyframes rfBurst {
+  0% { transform: scale(0.8); opacity: 0.85; }
+  100% { transform: scale(2.7); opacity: 0; }
+}
+
+@keyframes cardShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+/* ---------------- STAGE 1: CONTROL DE ACCESO ---------------- */
+.reader-hub {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  z-index: 2;
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  margin-bottom: 16px;
+}
+
+.lock-svg {
+  width: 48px;
+  height: 48px;
+}
+
+.lock-shackle {
+  transform-origin: 42px 28px;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.stage-access.ok-glow .reader-hub {
+  color: var(--green);
+  border-color: var(--green);
+  background: var(--green-soft);
+  transform: scale(1.1);
+}
+
+.stage-access.ok-glow .lock-shackle {
+  transform: translateY(-5px) rotate(24deg);
+}
+
+.stage-access.err-glow .reader-hub {
+  color: var(--red);
+  border-color: var(--red);
+  background: var(--red-soft);
+}
+
+/* Llavero azul animado */
+.keyfob-visual {
+  position: absolute;
+  right: -95px;
+  top: 42px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 3;
+  opacity: 0;
+  transform: translate(0, 0) rotate(22deg) scale(0.85);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.stage-access.tap-active .keyfob-visual {
+  opacity: 1;
+  transform: translate(-155px, 28px) rotate(-12deg) scale(1);
+}
+
+.keyfob-ring {
+  width: 24px;
+  height: 24px;
+  border: 3px solid #cbd5e1;
+  border-radius: 50%;
+  margin-bottom: -7px;
+}
+
+.keyfob-body {
+  width: 58px;
+  height: 76px;
+  border-radius: 28px 28px 22px 22px;
+  background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+  border: 2px solid #93c5fd;
+  box-shadow: 0 12px 24px rgba(29, 78, 216, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 10px;
+}
+
+.keyfob-hole {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--bg);
+  margin-bottom: 14px;
+}
+
+.keyfob-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #e0f2fe;
+  letter-spacing: 0.08em;
+}
+
+.stage-status {
+  text-align: center;
+  z-index: 2;
+  padding: 0 14px;
+}
+
+.stage-status strong {
+  display: block;
+  font-size: 1.08rem;
+}
+
+.stage-status span {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.stage-access.ok-glow .stage-status strong { color: var(--green); }
+.stage-access.err-glow .stage-status strong { color: var(--red); }
+
+/* ---------------- STAGE 2: PAGO CONTACTLESS ---------------- */
+.pos-screen {
+  position: relative;
+  width: 250px;
+  min-height: 162px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #161327, #0b0916);
+  border: 2px solid var(--border-strong);
+  padding: 14px 16px;
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  z-index: 2;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.42);
+  transition: border-color 0.3s ease, transform 0.3s ease;
+}
+
+.stage-payment.ok-glow .pos-screen {
+  border-color: var(--green);
+  box-shadow: 0 0 28px rgba(34, 197, 94, 0.32);
+}
+
+.stage-payment.err-glow .pos-screen {
+  border-color: var(--red);
+  box-shadow: 0 0 28px rgba(251, 113, 133, 0.32);
+}
+
+.pos-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: #a5b4fc;
+  font-weight: 700;
+}
+
+.pos-nfc-icon {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  color: var(--accent);
+}
+
+.pos-center {
+  text-align: center;
+  padding: 10px 0 6px;
+}
+
+.pos-amount {
+  font-family: var(--mono);
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.pos-msg {
+  font-size: 0.82rem;
+  color: #cbd5e1;
+  margin-top: 4px;
+}
+
+.stage-payment.ok-glow .pos-msg { color: #4ade80; font-weight: 700; }
+.stage-payment.err-glow .pos-msg { color: #fb7185; font-weight: 700; }
+
+/* Checkmark SVG animado */
+.pos-check-wrap {
+  position: absolute;
+  top: -18px;
+  right: -18px;
+  width: 48px;
+  height: 48px;
+  background: #062815;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.25s ease, transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.stage-payment.ok-glow .pos-check-wrap {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.check-svg {
+  width: 42px;
+  height: 42px;
+}
+
+.check-circle {
+  stroke: #22c55e;
+  stroke-dasharray: 150;
+  stroke-dashoffset: 150;
+  transition: stroke-dashoffset 0.45s ease;
+}
+
+.check-mark {
+  stroke: #4ade80;
+  stroke-dasharray: 50;
+  stroke-dashoffset: 50;
+  transition: stroke-dashoffset 0.35s ease 0.22s;
+}
+
+.stage-payment.ok-glow .check-circle,
+.stage-payment.ok-glow .check-mark {
+  stroke-dashoffset: 0;
+}
+
+/* Tarjeta contactless animada */
+.nfc-card-visual {
+  position: absolute;
+  left: -210px;
+  bottom: 18px;
+  width: 176px;
+  height: 108px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f8fafc, #e2e8f0 55%, #c7d2fe);
+  color: #0f172a;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  z-index: 3;
+  opacity: 0;
+  transform: translate(0, 30px) rotate(-18deg) scale(0.86);
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.stage-payment.tap-active .nfc-card-visual {
+  opacity: 1;
+  transform: translate(235px, -38px) rotate(-6deg) scale(1);
+}
+
+.nfc-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.nfc-chip {
+  width: 30px;
+  height: 22px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #facc15, #ca8a04);
+  border: 1px solid #a16207;
+}
+
+.nfc-waves {
+  font-family: var(--mono);
+  font-weight: 800;
+  color: #4f46e5;
+  font-size: 0.9rem;
+}
+
+.nfc-card-number {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #1e293b;
+}
+
+.nfc-card-footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #475569;
+  letter-spacing: 0.05em;
+}
+
+/* ---------------- FORMULARIOS Y BOTONES ---------------- */
+.config-box {
+  background: var(--elev);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.config-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+input, textarea {
+  width: 100%;
+  background: var(--input);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.88rem;
+  font-family: var(--sans);
+  outline: none;
+}
+
+#input-keyfob-uid, #input-card-uid, textarea {
+  font-family: var(--mono);
+}
+
+input:focus, textarea:focus {
+  border-color: var(--accent);
+}
+
+.quick-amounts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.quick-label {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.chip-btn {
+  border: 1px solid var(--border);
+  background: var(--input);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.chip-accent {
+  border-color: var(--border-strong);
+  color: var(--accent);
+}
+
+.balance-pill {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-left: auto;
+}
+
+.balance-pill strong {
+  font-family: var(--mono);
+  color: var(--text);
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.btn {
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 0.78rem;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #0b0716;
+}
+[data-theme="light"] .btn-primary { color: #ffffff; }
+.btn-primary:hover { background: var(--accent-strong); color: #ffffff; }
+
+.btn-secondary {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--border-strong);
+}
+.btn-secondary:hover { background: var(--accent); color: #0b0716; }
+
+.btn-green {
+  background: var(--green);
+  color: #052010;
+}
+.btn-green:hover { filter: brightness(1.08); }
+
+.btn-danger-soft {
+  background: var(--red-soft);
+  color: var(--red);
+  border-color: var(--red);
+}
+.btn-danger-soft:hover { background: var(--red); color: #ffffff; }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.status-idle { background: var(--elev); color: var(--muted); }
+.status-ok { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+.status-err { background: var(--red-soft); color: var(--red); border-color: var(--red); }
+.status-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+
+.rf-telemetry {
+  margin-top: 10px;
+  font-size: 0.79rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  word-break: break-word;
+}
+
+.rf-telemetry strong {
+  color: var(--text);
+}
+
+/* ---------------- INFERIOR ---------------- */
+.bottom-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 20px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+th, td {
+  text-align: left;
+  padding: 8px 9px;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  color: var(--muted);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+td {
+  font-family: var(--mono);
+}
+
+.muted {
+  color: var(--muted);
+  font-family: var(--sans);
+}
+
+.small {
+  font-size: 0.83rem;
+  margin-top: 0;
+}
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-family: var(--sans);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.tag-ok { background: var(--green-soft); color: var(--green); }
+.tag-err { background: var(--red-soft); color: var(--red); }
+.tag-blue { background: var(--blue-soft); color: var(--blue); }
+
+@media (max-width: 980px) {
+  .terminals-grid, .bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .config-row {
+    grid-template-columns: 1fr;
+  }
+}

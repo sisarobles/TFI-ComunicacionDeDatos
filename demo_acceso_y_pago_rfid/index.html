@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo Contactless — Control de Acceso y Pago RFID</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="pill-tech">ISO/IEC 14443-A · 13,56 MHz · Arduino UNO + RC522</span>
+      <h1>Demo en Vivo: Acceso RFID &amp; Pago Contactless</h1>
+    </div>
+
+    <div class="topbar-actions">
+      <span id="serial-status" class="status-pill status-idle">USB desconectado</span>
+      <button id="btn-connect" class="btn btn-green" type="button">Conectar Arduino (USB)</button>
+      <button id="btn-disconnect" class="btn btn-ghost hidden" type="button">Desconectar</button>
+      <button id="btn-sound" class="btn btn-ghost" type="button" title="Activar o silenciar sonidos">🔊 Sonido: ON</button>
+      <button id="btn-theme" class="btn btn-ghost" type="button" title="Alternar tema para proyector">☀ Modo Claro</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- BANNER DE ESTADO / VINCULACIÓN / ERRORES -->
+    <section id="live-banner" class="banner hidden" aria-live="polite">
+      <div class="banner-text" id="banner-message"></div>
+      <div class="banner-actions" id="banner-actions"></div>
+    </section>
+
+    <!-- TERMINALES PRINCIPALES -->
+    <section class="terminals-grid">
+      <!-- ====================================================
+           TARJETA 1: CONTROL DE ACCESO (LLAVERO AZUL)
+      ==================================================== -->
+      <article id="card-access" class="terminal-card">
+        <div class="terminal-head">
+          <div>
+            <span class="terminal-kicker">Escenario 1 · Llavero RFID</span>
+            <h2>Control de Acceso</h2>
+          </div>
+          <span id="access-badge" class="status-pill status-idle">Puerta cerrada</span>
+        </div>
+
+        <!-- ESCENARIO ANIMADO DE ACCESO -->
+        <div class="stage stage-access" id="stage-access">
+          <div class="rf-rings">
+            <span class="ring r1"></span>
+            <span class="ring r2"></span>
+            <span class="ring r3"></span>
+          </div>
+
+          <!-- Lector / Candado SVG -->
+          <div class="reader-hub" id="access-hub">
+            <svg class="lock-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path class="lock-shackle" d="M20 28V20C20 13.37 25.37 8 32 8C38.63 8 44 13.37 44 20V28" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+              <rect class="lock-body" x="14" y="28" width="36" height="28" rx="7" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="3.5"/>
+              <circle cx="32" cy="40" r="3.2" fill="currentColor"/>
+              <path d="M32 43V48" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <!-- Llavero azul animado que se acerca al lector -->
+          <div class="keyfob-visual" id="keyfob-visual" aria-hidden="true">
+            <div class="keyfob-ring"></div>
+            <div class="keyfob-body">
+              <div class="keyfob-hole"></div>
+              <span class="keyfob-label">RFID</span>
+            </div>
+          </div>
+
+          <div class="stage-status">
+            <strong id="access-title">Acerque el llavero al lector</strong>
+            <span id="access-subtitle">Esperando señal de 13,56 MHz...</span>
+          </div>
+        </div>
+
+        <!-- DATOS DEL LLAVERO VINCULADO -->
+        <div class="config-box">
+          <div class="config-row">
+            <div class="field">
+              <label for="input-keyfob-uid">UID del llavero autorizado</label>
+              <input id="input-keyfob-uid" type="text" placeholder="Ej: A3 4F 19 2B (o tocá Vincular)" />
+            </div>
+            <div class="field">
+              <label for="input-access-user">Nombre mostrado</label>
+              <input id="input-access-user" type="text" value="Personal Autorizado" maxlength="32" />
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button id="btn-pair-keyfob" class="btn btn-secondary" type="button">Vincular próximo llavero</button>
+            <button id="btn-sim-access" class="btn btn-primary" type="button">Probar acceso</button>
+            <button id="btn-sim-denied" class="btn btn-danger-soft" type="button">Probar denegado</button>
+          </div>
+        </div>
+
+        <div class="rf-telemetry" id="access-telemetry">
+          <span>Última trama: <strong>—</strong></span>
+        </div>
+      </article>
+
+      <!-- ====================================================
+           TARJETA 2: PAGO CONTACTLESS (TARJETA BLANCA)
+      ==================================================== -->
+      <article id="card-payment" class="terminal-card">
+        <div class="terminal-head">
+          <div>
+            <span class="terminal-kicker">Escenario 2 · Tarjeta Contactless</span>
+            <h2>Terminal de Pago POS</h2>
+          </div>
+          <span id="pay-badge" class="status-pill status-idle">Listo para cobrar</span>
+        </div>
+
+        <!-- ESCENARIO ANIMADO POS + TARJETA -->
+        <div class="stage stage-payment" id="stage-payment">
+          <div class="rf-rings">
+            <span class="ring r1"></span>
+            <span class="ring r2"></span>
+            <span class="ring r3"></span>
+          </div>
+
+          <!-- Pantalla POS -->
+          <div class="pos-screen" id="pos-screen">
+            <div class="pos-top">
+              <span class="pos-brand">CONTACTLESS POS</span>
+              <span class="pos-nfc-icon" aria-hidden="true">)))</span>
+            </div>
+
+            <div class="pos-center" id="pos-center">
+              <div class="pos-amount" id="pos-amount-display">$ 4.500,00</div>
+              <div class="pos-msg" id="pos-msg">Acerque su tarjeta</div>
+            </div>
+
+            <!-- Checkmark animado -->
+            <div class="pos-check-wrap" id="pos-check-wrap" aria-hidden="true">
+              <svg class="check-svg" viewBox="0 0 52 52">
+                <circle class="check-circle" cx="26" cy="26" r="23" fill="none" stroke-width="3.5"/>
+                <path class="check-mark" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M15 27l7 7 15-15"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Tarjeta contactless animada que se acerca al POS -->
+          <div class="nfc-card-visual" id="nfc-card-visual" aria-hidden="true">
+            <div class="nfc-card-top">
+              <div class="nfc-chip"></div>
+              <span class="nfc-waves">)))</span>
+            </div>
+            <div class="nfc-card-number" id="card-visual-uid">•••• •••• •••• 1444</div>
+            <div class="nfc-card-footer">
+              <span>CONTACTLESS</span>
+              <span>13.56 MHz</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CONFIGURACIÓN DEL PAGO -->
+        <div class="config-box">
+          <div class="config-row">
+            <div class="field">
+              <label for="input-card-uid">UID de la tarjeta de pago</label>
+              <input id="input-card-uid" type="text" placeholder="Ej: 12 34 56 78 (o tocá Vincular)" />
+            </div>
+            <div class="field">
+              <label for="input-amount">Monto a cobrar ($ ARS)</label>
+              <input id="input-amount" type="number" min="1" step="50" value="4500" />
+            </div>
+          </div>
+
+          <div class="quick-amounts">
+            <span class="quick-label">Montos rápidos:</span>
+            <button class="chip-btn" type="button" data-amount="950">SUBE $950</button>
+            <button class="chip-btn" type="button" data-amount="4500">Café $4.500</button>
+            <button class="chip-btn" type="button" data-amount="18900">Compra $18.900</button>
+            <span class="balance-pill">Saldo tarjeta: <strong id="card-balance">$ 50.000,00</strong></span>
+            <button id="btn-recharge" class="chip-btn chip-accent" type="button">+ Recargar</button>
+          </div>
+
+          <div class="btn-row">
+            <button id="btn-pair-card" class="btn btn-secondary" type="button">Vincular próxima tarjeta</button>
+            <button id="btn-sim-pay" class="btn btn-primary" type="button">Probar pago contactless</button>
+          </div>
+        </div>
+
+        <div class="rf-telemetry" id="pay-telemetry">
+          <span>Última trama: <strong>—</strong></span>
+        </div>
+      </article>
+    </section>
+
+    <!-- HISTORIAL DE EVENTOS + PLAN B MANUAL -->
+    <section class="bottom-grid">
+      <div class="card">
+        <div class="card-head">
+          <h3>Historial de lecturas en vivo</h3>
+          <button id="btn-clear-log" class="btn btn-ghost btn-sm" type="button">Limpiar historial</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Hora</th>
+                <th>Acción</th>
+                <th>UID</th>
+                <th>Detalle</th>
+                <th>Tiempo HW</th>
+                <th>CRC_A (chip)</th>
+              </tr>
+            </thead>
+            <tbody id="log-tbody">
+              <tr><td colspan="6" class="muted">Aún no hay lecturas registradas. Conectá el Arduino por USB o usá los botones de prueba.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
